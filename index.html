@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<title>中学英語トレーニング</title>
+<style>
+:root{--ink:#202938;--muted:#687386;--blue:#315fba;--line:#dce3ee;--bg:#f5f7fb;--white:#fff;--green:#21845a;--red:#c34c4c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;line-height:1.55}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 18px 14px;position:sticky;top:0;z-index:5}
+.wrap{max-width:720px;margin:auto}h1{font-size:21px;margin:0;font-weight:750}header p{margin:3px 0 0;color:var(--muted);font-size:13px}
+main{padding:18px 14px 40px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 14px;box-shadow:0 2px 8px #25385808}
+label,.label{font-size:13px;font-weight:700;display:block;margin-bottom:7px}
+select,input{width:100%;border:1px solid #cbd5e3;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink);min-height:46px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:11px;background:var(--blue);color:#fff;padding:13px 16px;font:inherit;font-weight:700;min-height:47px;cursor:pointer}.btn.secondary{background:#eaf0fb;color:#294f98}.btn:disabled{opacity:.45}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:12px}
+.progress{height:7px;background:#e8edf5;border-radius:99px;overflow:hidden;margin-bottom:18px}.bar{height:100%;background:var(--blue);width:0;transition:width .2s}
+.tag{display:inline-block;background:#edf2fa;color:#3b5b91;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;margin-right:5px}
+.question{font-size:21px;font-weight:750;margin:15px 0 18px;line-height:1.45}
+.hint{color:var(--muted);font-size:13px;margin-top:-8px;margin-bottom:14px}
+.options{display:grid;gap:9px}.option{width:100%;text-align:left;background:#fff;border:1px solid #cbd5e3;border-radius:11px;padding:13px;font:inherit;min-height:48px;color:var(--ink)}.option.selected{border:2px solid var(--blue);background:#f0f4fc}.option:disabled{opacity:1}
+.feedback{padding:13px;border-radius:11px;margin-top:14px;font-size:14px}.correct{background:#eaf6ef;color:#176541}.wrong{background:#fff0f0;color:#9c3030}
+.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}.result{text-align:center;padding:24px 10px}.score{font-size:44px;font-weight:800;color:var(--blue)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 16px 25px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.question{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>中学英語トレーニング</h1><p>中学1〜3年・単語／文法／熟語／英文読解</p></div></header>
+<main class="wrap">
+<section id="setup" class="panel">
+  <div class="grid">
+    <div><label for="grade">学年</label><select id="grade"><option value="all">全学年</option><option value="1">中学1年</option><option value="2">中学2年</option><option value="3">中学3年</option></select></div>
+    <div><label for="category">出題範囲</label><select id="category"><option value="all">全範囲</option><option>単語</option><option>文法</option><option>熟語</option><option>読解</option></select></div>
+    <div><label for="mode">回答方式</label><select id="mode"><option value="mix">両方（ランダム）</option><option value="choice">4択</option><option value="input">入力式</option></select></div>
+    <div><label for="count">問題数</label><select id="count"><option>10</option><option selected>15</option><option>20</option><option>全問</option></select></div>
+  </div>
+  <p class="small">問題は学年・範囲に合わせてランダムに出題されます。入力式は英語で答えてください。</p>
+  <button class="btn" id="start" style="width:100%">学習を始める</button>
+</section>
+<section id="quiz" class="panel hidden">
+  <div class="stats"><span id="number">1 / 15</span><span id="scoreNow">正解 0</span></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div><span class="tag" id="qGrade"></span><span class="tag" id="qCat"></span><span class="tag" id="qMode"></span></div>
+  <div class="question" id="question"></div>
+  <div class="hint" id="hint"></div>
+  <div id="choices" class="options"></div>
+  <div id="inputArea" class="hidden"><input id="answerInput" type="text" autocomplete="off" autocapitalize="off" placeholder="答えを英語で入力"><p class="small">大文字・小文字、文末のピリオドは判定時に調整します。</p></div>
+  <div id="feedback" class="hidden"></div>
+  <div class="actions" style="margin-top:16px"><button class="btn" id="check">答え合わせ</button><button class="btn secondary hidden" id="next">次の問題</button></div>
+</section>
+<section id="result" class="panel hidden">
+  <div class="result"><div class="small">今回の結果</div><div class="score" id="finalScore">0 / 0</div><div id="message"></div></div>
+  <div class="grid"><div class="panel" style="margin:0;text-align:center"><div class="small">正答率</div><strong id="rate">0%</strong></div><div class="panel" style="margin:0;text-align:center"><div class="small">正解数</div><strong id="correctCount">0問</strong></div></div>
+  <button class="btn" id="retry" style="width:100%;margin-top:16px">もう一度挑戦する</button>
+  <button class="btn secondary" id="home" style="width:100%;margin-top:9px">設定に戻る</button>
+</section>
+</main>
+<footer>中学校の学習内容をもとにした練習用サイトです。学校・教科書によって学習順序は異なります。</footer>
+<script>
+const bank = [
+{g:1,c:"単語",q:"「図書館」を表す英単語は？",a:"library",o:["library","museum","station","hospital"],e:"library は「図書館」です。"},
+{g:1,c:"単語",q:"「彼女」を表す英語は？",a:"she",o:["he","she","they","we"],e:"she は「彼女」、he は「彼」です。"},
+{g:1,c:"文法",q:"I ___ a student.（私は生徒です。）",a:"am",o:["am","is","are","be"],e:"主語が I のとき、be動詞は am です。"},
+{g:1,c:"文法",q:"He ___ tennis every Sunday.",a:"plays",o:["play","plays","playing","played"],e:"主語が三人称単数で現在の習慣なので plays です。"},
+{g:1,c:"文法",q:"「あなたは犬が好きですか。」として正しい英文は？",a:"Do you like dogs?",o:["Are you like dogs?","Do you like dogs?","Does you like dogs?","You do like dogs?"],e:"一般動詞 like の疑問文は Do you ～? です。"},
+{g:1,c:"文法",q:"This is ___ apple.",a:"an",o:["a","an","the","なし"],e:"apple は母音の音で始まるため an を使います。"},
+{g:1,c:"熟語",q:"「〜したい」を表す表現は？",a:"want to",o:["look at","want to","listen to","get up"],e:"want to + 動詞の原形で「〜したい」です。"},
+{g:1,c:"読解",q:"Tom is twelve. He likes soccer. What does Tom like?",a:"Soccer.",o:["Baseball.","Soccer.","Music.","Math."],e:"本文に He likes soccer. とあります。"},
+{g:2,c:"単語",q:"「必要な」を表す英単語は？",a:"necessary",o:["different","popular","necessary","beautiful"],e:"necessary は「必要な」という意味です。"},
+{g:2,c:"文法",q:"I ___ my homework yesterday.",a:"did",o:["do","does","did","doing"],e:"yesterday があるので過去形 did を使います。"},
+{g:2,c:"文法",q:"She is ___ than her sister.",a:"taller",o:["tall","taller","tallest","more tall"],e:"than がある比較の文では taller を使います。"},
+{g:2,c:"文法",q:"I enjoy ___ books.",a:"reading",o:["read","to read","reading","reads"],e:"enjoy の後ろには動名詞（-ing形）が続きます。"},
+{g:2,c:"文法",q:"「私は京都を訪れたことがあります。」に合う英文は？",a:"I have visited Kyoto.",o:["I visit Kyoto.","I have visited Kyoto.","I am visiting Kyoto.","I visited ever Kyoto."],e:"経験を表す現在完了は have + 過去分詞です。"},
+{g:2,c:"熟語",q:"「〜を楽しみに待つ」は？",a:"look forward to",o:["take care of","look forward to","be good at","be interested in"],e:"look forward to ～ で「〜を楽しみにする」です。"},
+{g:2,c:"読解",q:"Mika has lived in Osaka for three years. Where does Mika live?",a:"Osaka.",o:["Tokyo.","Kyoto.","Osaka.","Nara."],e:"has lived in Osaka とあるので、大阪に住んでいます。"},
+{g:3,c:"単語",q:"「環境」を表す英単語は？",a:"environment",o:["government","environment","experience","information"],e:"environment は「環境」です。"},
+{g:3,c:"文法",q:"This book ___ by many students.",a:"is read",o:["reads","is read","read","is reading"],e:"「読まれる」という受け身は be動詞 + 過去分詞です。"},
+{g:3,c:"文法",q:"If it ___ tomorrow, we will stay home.",a:"rains",o:["will rain","rained","rains","rain"],e:"if の条件を表す副詞節では、未来のことも現在形で表します。"},
+{g:3,c:"文法",q:"I have a friend ___ can speak French.",a:"who",o:["which","who","where","when"],e:"先行詞が人なので、主格の関係代名詞 who を使います。"},
+{g:3,c:"文法",q:"「私は彼に窓を開けてもらいました。」に近い英文は？",a:"I had him open the window.",o:["I had him open the window.","I made him to open the window.","I have him opened the window.","I had he open the window."],e:"have + 人 + 動詞の原形 で「人に〜してもらう」です。"},
+{g:3,c:"熟語",q:"「〜の世話をする」は？",a:"take care of",o:["take part in","take care of","take off","take place"],e:"take care of は「〜の世話をする」です。"},
+{g:3,c:"読解",q:"Ken was tired, so he went to bed early. Why did Ken go to bed early?",a:"Because he was tired.",o:["Because he was hungry.","Because he was tired.","Because he was busy.","Because he was happy."],e:"so の前に、Ken was tired と理由が書かれています。"},
+{g:1,c:"単語",q:"「水曜日」は英語で？",a:"Wednesday",o:["Tuesday","Thursday","Wednesday","Saturday"],e:"Wednesday は水曜日です。"},
+{g:2,c:"単語",q:"「発明する」を表す動詞は？",a:"invent",o:["invite","invent","improve","include"],e:"invent は「発明する」です。"},
+{g:3,c:"単語",q:"「文化」を表す英単語は？",a:"culture",o:["future","nature","culture","custom"],e:"culture は「文化」です。"},
+{g:1,c:"文法",q:"There ___ two books on the desk.",a:"are",o:["am","is","are","be"],e:"two books は複数なので are を使います。"},
+{g:2,c:"文法",q:"You must ___ here.",a:"be",o:["are","is","be","being"],e:"助動詞 must の後ろは動詞の原形です。"},
+{g:3,c:"文法",q:"The man ___ lives next door is a teacher.",a:"who",o:["who","where","when","what"],e:"人を説明する関係代名詞 who が適切です。"}
+];
+const $=id=>document.getElementById(id);
+let questions=[],index=0,correct=0,answered=false,currentMode="choice";
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function norm(s){return s.trim().toLowerCase().replace(/[.!?。！？]+$/,"").replace(/\s+/g," ")}
+function start(){
+ const g=$("grade").value,c=$("category").value,mode=$("mode").value;
+ let pool=bank.filter(x=>(g==="all"||String(x.g)===g)&&(c==="all"||x.c===c));
+ questions=shuffle(pool);
+ const n=$("count").value; if(n!=="全問")questions=questions.slice(0,Number(n));
+ index=0;correct=0;
+ $("setup").classList.add("hidden");$("result").classList.add("hidden");$("quiz").classList.remove("hidden");
+ showQuestion(mode);
+}
+function showQuestion(mode){
+ answered=false;const q=questions[index];
+ currentMode=mode==="mix"?(Math.random()<.5?"choice":"input"):mode;
+ $("number").textContent=`${index+1} / ${questions.length}`;$("scoreNow").textContent=`正解 ${correct}`;
+ $("bar").style.width=`${index/questions.length*100}%`;
+ $("qGrade").textContent=`中学${q.g}年`;$("qCat").textContent=q.c;$("qMode").textContent=currentMode==="choice"?"4択":"入力式";
+ $("question").textContent=q.q;$("hint").textContent=currentMode==="choice"?"正しい答えを1つ選んでください。":"答えを入力してください。";
+ $("choices").innerHTML="";$("inputArea").classList.toggle("hidden",currentMode!=="input");
+ $("answerInput").value="";$("feedback").className="hidden";$("feedback").textContent="";
+ $("check").classList.remove("hidden");$("check").disabled=false;$("next").classList.add("hidden");
+ if(currentMode==="choice")shuffle(q.o).forEach(v=>{let b=document.createElement("button");b.className="option";b.textContent=v;b.onclick=()=>{if(answered)return;document.querySelectorAll(".option").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");};$("choices").appendChild(b)});
+}
+function check(){
+ if(answered)return;const q=questions[index];let val="";
+ if(currentMode==="choice"){const selected=document.querySelector(".option.selected");if(!selected){$("feedback").className="feedback wrong";$("feedback").textContent="選択肢を選んでください。";return}val=selected.textContent}
+ else{val=$("answerInput").value;if(!val.trim()){$("feedback").className="feedback wrong";$("feedback").textContent="答えを入力してください。";return}}
+ answered=true;const ok=norm(val)===norm(q.a);if(ok)correct++;
+ $("feedback").className="feedback "+(ok?"correct":"wrong");
+ $("feedback").innerHTML=(ok?"正解！":"不正解。")+"<br><strong>正しい答え："+q.a+"</strong><br>"+q.e;
+ document.querySelectorAll(".option").forEach(b=>{b.disabled=true;if(norm(b.textContent)===norm(q.a))b.classList.add("selected")});
+ $("answerInput").disabled=true;$("check").classList.add("hidden");$("next").classList.remove("hidden");
+ $("scoreNow").textContent=`正解 ${correct}`;
+}
+function next(){
+ index++;if(index>=questions.length){finish();return}
+ $("answerInput").disabled=false;showQuestion($("mode").value);
+}
+function finish(){
+ $("quiz").classList.add("hidden");$("result").classList.remove("hidden");
+ const total=questions.length,rate=Math.round(correct/total*100);
+ $("finalScore").textContent=`${correct} / ${total}`;$("rate").textContent=rate+"%";$("correctCount").textContent=correct+"問";
+ $("message").textContent=rate===100?"全問正解！すばらしい！":rate>=80?"よくできました！間違えた問題も復習しよう。":rate>=50?"いい調子！解説を見直してもう一度挑戦しよう。":"解説を確認して、少しずつ覚えていこう！";
+}
+$("start").onclick=start;$("check").onclick=check;$("next").onclick=next;$("retry").onclick=start;
+$("home").onclick=()=>{$("result").classList.add("hidden");$("setup").classList.remove("hidden")};
+$("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!answered)check()});
+</script>
+</body></html>
